@@ -90,6 +90,7 @@ RUN_SECRETS=0
 SECRETS_REPO_URL=""
 SECRETS_TARGET_DIR="${SECRETS_DIR:-$HOME/projects/secrets}"
 RUN_VSCODE=0
+RUN_AGENTS=0
 RUN_SYNC_REPOS=0
 RUN_MACOS=0
 RUN_UBUNTU=0
@@ -138,6 +139,10 @@ if ask_yes_no "💻 Setup VS Code extensions & settings (vscode.sh)?"; then
   RUN_VSCODE=1
 fi
 
+if ask_yes_no "🤖 Setup AI agent skills & Antigravity plugins (agents.sh)?"; then
+  RUN_AGENTS=1
+fi
+
 if ask_yes_no "📂 Clone/update development repositories (sync-repos)?"; then
   RUN_SYNC_REPOS=1
 fi
@@ -162,6 +167,7 @@ echo "   • Ensure core prerequisites (core.sh)"
 [[ $RUN_BOOTSTRAP -eq 1 ]]  && echo "   • Back up conflicts & symlink dotfiles to \$HOME (bootstrap.sh)"
 [[ $RUN_SECRETS -eq 1 ]]    && echo "   • Sync private secrets repository ($SECRETS_TARGET_DIR)"
 [[ $RUN_VSCODE -eq 1 ]]     && echo "   • Configure VS Code extensions & settings (vscode.sh)"
+[[ $RUN_AGENTS -eq 1 ]]     && echo "   • Install AI agent skills & Antigravity plugins (agents.sh)"
 [[ $RUN_SYNC_REPOS -eq 1 ]] && echo "   • Clone/update development repositories (sync-repos)"
 [[ $RUN_MACOS -eq 1 ]]      && echo "   • Apply macOS system defaults (macos.sh)"
 [[ $RUN_UBUNTU -eq 1 ]]     && echo "   • Apply Ubuntu desktop defaults (ubuntu.sh)"
@@ -235,6 +241,11 @@ fi
 if [[ $RUN_VSCODE -eq 1 ]]; then
   echo ""
   bash "$SOURCE_DIR/vscode.sh"
+fi
+
+if [[ $RUN_AGENTS -eq 1 ]]; then
+  echo ""
+  bash "$SOURCE_DIR/agents.sh"
 fi
 
 if [[ $RUN_SYNC_REPOS -eq 1 ]]; then

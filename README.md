@@ -59,6 +59,9 @@ You can also run individual steps manually:
 # Cross-platform: Configure VS Code settings & install extensions:
 ./vscode.sh
 
+# Cross-platform: Install AI agent skills & Antigravity plugins:
+./agents.sh
+
 # Clone or pull your development repositories from config/repos/*.txt:
 ./home/bin/sync-repos
 ```

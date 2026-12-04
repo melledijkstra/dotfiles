@@ -37,6 +37,7 @@ PACKAGES=(
   libnss3-tools
   mkcert
   python3
+  ruby-full
   tree
   fonts-firacode
 

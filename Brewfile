@@ -26,6 +26,8 @@ brew "go"
 brew "jq"
 brew "mkcert"
 brew "python@3.14"
+# Homebrew Ruby replaces outdated macOS system Ruby (added to PATH in home/.path)
+brew "ruby"
 brew "stow"
 brew "tree"
 
@@ -37,11 +39,6 @@ brew "sops"
 # install using standalone script instead, see: https://pnpm.io/installation
 # brew "pnpm"
 
-
-# AI Tools
-# brew "gemini-cli" # outdated, use Antigravity instead
-cask "copilot-cli"
-
 ## Other
 brew "googleworkspace-cli"
 
@@ -50,6 +47,9 @@ cask "visual-studio-code"
 cask "iterm2"
 cask "stats"
 cask "bruno"
+cask "google-chrome"
+cask "spotify"
+cask "raycast"
 
 ## Fonts
 cask "font-fira-code"
@@ -62,12 +62,6 @@ cask "font-fira-code"
 ## VS Code Extensions
 # Managed centrally across macOS & Linux via ./vscode.sh
 
-
-## Global NPM Packages
-npm "@google/jules"
-# npm "corepack"
-# npm "deno"
-
-## Work Related
-brew "colima", restart_service: :changed
-brew "docker"
+## Containers (disabled — re-enable if needed)
+# brew "colima", restart_service: :changed
+# brew "docker"

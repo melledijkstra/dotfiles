@@ -4,6 +4,8 @@
 # GitHub (personal)
 # Tooling
 git@github.com:melledijkstra/ducttape.git
+git@github.com:melledijkstra/raspberrypi.git
+git@github.com:melledijkstra/dotfiles.git
 
 # Products
 git@github.com:melledijkstra/gas-fire.git
@@ -12,3 +14,4 @@ git@github.com:melledijkstra/world-citizens.git
 git@github.com:melledijkstra/piano_visualizer.git
 git@github.com:melledijkstra/melledijkstra.github.io.git
 git@github.com:melledijkstra/timeline.git
+

@@ -16,6 +16,8 @@ alias ohmyzsh="code ~/.oh-my-zsh"
 
 if is_linux; then
 	alias upgrade="sudo apt update && sudo apt upgrade"
+elif is_macos; then
+	alias upgrade="brew update && brew upgrade && brew cleanup"
 fi
 
 # --------- EXISTING ALIASES (from Mathias Bynens) ---------

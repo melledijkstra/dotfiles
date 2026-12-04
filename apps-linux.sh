@@ -7,6 +7,7 @@ set -eo pipefail
 # Load utilities
 SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 source "$SOURCE_DIR/lib/os.sh"
+source "$SOURCE_DIR/lib/node.sh"
 
 if ! is_linux; then
   echo "❌ Error: apps-linux.sh is only intended for Linux systems."
@@ -59,64 +60,8 @@ else
   curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 
-# 4. Node.js (via nvm)
-if [[ ! -d "$HOME/.nvm" && ! -d "$HOME/.config/nvm" ]]; then
-  echo "📦 Installing nvm..."
-  unset NVM_DIR
-  curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
-else
-  echo "✅ nvm is already installed."
-fi
-
-# Set NVM_DIR for the current script session (needed below for corepack and loading nvm.sh)
-if [[ -d "$HOME/.nvm" ]]; then
-  export NVM_DIR="$HOME/.nvm"
-else
-  export NVM_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/nvm"
-fi
-
-# Ensure corepack is automatically installed for any future Node.js versions
-mkdir -p "$NVM_DIR"
-if [ ! -f "$NVM_DIR/default-packages" ] || ! grep -qx "corepack" "$NVM_DIR/default-packages"; then
-  echo "corepack" >> "$NVM_DIR/default-packages"
-fi
-
-# Load nvm in current session (temporarily disable set -e as nvm internals can return non-zero)
-set +e
-if [ -s "$NVM_DIR/nvm.sh" ]; then
-  \. "$NVM_DIR/nvm.sh"
-fi
-
-if ! command -v nvm &>/dev/null; then
-  echo "❌ Error: nvm could not be loaded."
-  set -e
-  exit 1
-fi
-
-# Download and install latest stable Node.js (LTS)
-if ! nvm ls 'lts/*' &>/dev/null; then
-  echo "🟢 Installing latest stable Node.js (LTS)..."
-  nvm install --lts
-else
-  echo "✅ Node.js LTS is already installed."
-fi
-
-nvm use --lts
-nvm alias default 'lts/*'
-
-echo "Node.js version: $(node -v)"
-echo "npm version: $(npm -v)"
-set -e
-
-# 5. pnpm (via Corepack)
-if ! command -v corepack &>/dev/null; then
-  npm install -g corepack
-fi
-corepack enable pnpm
-
-if command -v pnpm &>/dev/null; then
-  echo "✅ pnpm is installed and enabled ($(pnpm -v))."
-fi
+# 4. Node.js (via nvm) & pnpm (via Corepack)
+install_node_and_pnpm
 
 # 6. Spotify (desktop Linux only)
 if ! is_wsl; then
@@ -161,6 +106,18 @@ else
   curl -fsSL "https://github.com/getsops/sops/releases/download/${SOPS_VERSION}/sops-${SOPS_VERSION}.linux.${SOPS_ARCH}" -o "$TMP_SOPS"
   sudo install -m 755 "$TMP_SOPS" /usr/local/bin/sops
   rm -f "$TMP_SOPS"
+fi
+
+# 9. Ruby gems (Bundler & Jekyll)
+if command -v gem &>/dev/null; then
+  if command -v bundle &>/dev/null && command -v jekyll &>/dev/null; then
+    echo "✅ Ruby gems (bundler, jekyll) are already installed."
+  else
+    echo "💎 Installing Ruby gems (bundler, jekyll)..."
+    sudo gem install bundler jekyll
+  fi
+else
+  echo "ℹ️  'gem' not found — install ruby-full via apt.sh first to set up bundler & jekyll."
 fi
 
 echo "✨ Applications setup completed!"

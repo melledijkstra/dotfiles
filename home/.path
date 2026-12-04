@@ -29,6 +29,21 @@ case ":$PATH:" in
 esac
 # pnpm end
 
+# Homebrew Ruby & global gem executables on macOS (must precede /usr/bin/ruby)
+if [[ "$OSTYPE" == darwin* ]]; then
+  for ruby_bin in /opt/homebrew/opt/ruby/bin /usr/local/opt/ruby/bin; do
+    if [[ -d "$ruby_bin" ]]; then
+      export PATH="$ruby_bin:$PATH"
+      gem_bin="$("$ruby_bin/gem" environment gemdir 2>/dev/null)/bin"
+      if [[ -d "$gem_bin" ]]; then
+        export PATH="$gem_bin:$PATH"
+      fi
+      break
+    fi
+  done
+  unset ruby_bin gem_bin
+fi
+
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f "$HOME/programs/google-cloud-sdk/path.zsh.inc" ]; then . "$HOME/programs/google-cloud-sdk/path.zsh.inc"; fi
 
