@@ -39,19 +39,60 @@ is_ubuntu() {
     is_linux && [[ -f /etc/os-release ]] && grep -qiE '^ID(_LIKE)?=.*(ubuntu|debian)' /etc/os-release
 }
 
+# Add Homebrew to PATH in the current shell session on macOS if installed.
+# Needed because child scripts (e.g. core.sh) cannot export PATH changes back to
+# their parent shell on a fresh machine before ~/.zshrc is active.
+load_homebrew() {
+    is_macos || return 0
+    if command -v brew &>/dev/null; then
+        return 0
+    fi
+    if [[ -x "/opt/homebrew/bin/brew" ]]; then
+        eval "$(/opt/homebrew/bin/brew shellenv)"
+    elif [[ -x "/usr/local/bin/brew" ]]; then
+        eval "$(/usr/local/bin/brew shellenv)"
+    fi
+}
+
+# Read a line from /dev/tty when available so prompts work even when piped
+read_tty() {
+    local __var="$1"
+    local __input=""
+    if [[ -r /dev/tty ]]; then
+        read -r __input < /dev/tty || true
+    else
+        read -r __input || true
+    fi
+    printf -v "$__var" '%s' "$__input"
+}
+
 # Interactive y/n prompt compatible with both bash and zsh.
 # Reads from /dev/tty when available so it works even when piped via `curl ... | bash`.
 ask_yes_no() {
     local prompt="$1"
     local reply=""
     printf "%s (y/n): " "$prompt"
-    if [[ -r /dev/tty ]]; then
-        read -r reply < /dev/tty
-    else
-        read -r reply
-    fi
+    read_tty reply
     case "$reply" in
         [Yy]*) return 0 ;;
         *)     return 1 ;;
     esac
+}
+
+# Copy stdin to the system clipboard if a clipboard utility is available
+copy_to_clipboard() {
+    if is_macos && command -v pbcopy &>/dev/null; then
+        pbcopy
+        return 0
+    elif command -v wl-copy &>/dev/null; then
+        wl-copy
+        return 0
+    elif command -v xclip &>/dev/null; then
+        xclip -selection clipboard
+        return 0
+    elif command -v xsel &>/dev/null; then
+        xsel --clipboard --input
+        return 0
+    fi
+    return 1
 }

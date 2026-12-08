@@ -56,6 +56,9 @@ You can also run individual steps manually:
 # Symlink dotfiles to $HOME (automatically backs up existing conflicts to ~/.dotfiles-backup):
 ./bootstrap.sh
 
+# Cross-platform: Setup SSH keys & GitHub authentication (required before cloning private repos):
+./ssh.sh
+
 # Cross-platform: Configure VS Code settings & install extensions:
 ./vscode.sh
 

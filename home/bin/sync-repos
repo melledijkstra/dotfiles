@@ -15,6 +15,7 @@ DOTFILES="${DOTFILES:-$( cd "$SCRIPT_DIR/../.." && pwd )}"
 CONFIG_DIR="${DOTFILES}/config/repos"
 WORK_REPOS_FILE="${CONFIG_DIR}/work.txt"
 PROJECTS_REPOS_FILE="${CONFIG_DIR}/projects.txt"
+FAILED_CLONES=0
 
 clone_or_pull() {
   local base_dir="$1"
@@ -30,7 +31,10 @@ clone_or_pull() {
     git -C "${target_dir}" pull --ff-only || echo "  [WARN]  ${repo_name}: pull failed (local changes or diverged branch?)"
   else
     echo "  [clone] ${url}"
-    git clone "${url}" "${target_dir}" || echo "  [FAIL]  ${repo_name}: clone failed"
+    if ! git clone "${url}" "${target_dir}"; then
+      echo "  [FAIL]  ${repo_name}: clone failed"
+      FAILED_CLONES=$((FAILED_CLONES + 1))
+    fi
   fi
 }
 
@@ -58,5 +62,9 @@ sync_repos() {
 
 sync_repos "${WORK_DIR}"     "${WORK_REPOS_FILE}"
 sync_repos "${PROJECTS_DIR}" "${PROJECTS_REPOS_FILE}"
+
+if [[ $FAILED_CLONES -gt 0 ]]; then
+  echo "⚠️  ${FAILED_CLONES} repository clone(s) failed. If this is an SSH authentication issue, run: ${DOTFILES}/ssh.sh"
+fi
 
 echo "Done."

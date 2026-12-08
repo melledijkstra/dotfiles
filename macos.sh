@@ -3,15 +3,28 @@
 # Based on the work of Mathias Bynens
 # ~/.macos — https://mths.be/macos
 
-# Close any open System Preferences panes, to prevent them from overriding
-# settings we’re about to change
-osascript -e 'tell application "System Preferences" to quit'
+SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$SOURCE_DIR/lib/os.sh"
+
+if ! is_macos; then
+	echo "❌ Error: macos.sh is only intended for macOS systems."
+	exit 1
+fi
+
+echo "💻 Applying macOS system defaults..."
+
+# Close any open System Settings / System Preferences panes, to prevent them
+# from overriding settings we’re about to change
+osascript -e 'tell application "System Settings" to quit' 2>/dev/null || true
+osascript -e 'tell application "System Preferences" to quit' 2>/dev/null || true
 
 # Ask for the administrator password upfront
 sudo -v
 
-# Keep-alive: update existing `sudo` time stamp until `.macos` has finished
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+# Keep-alive: update existing `sudo` time stamp until `macos.sh` has finished
+( while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done ) 2>/dev/null &
+SUDO_KEEPALIVE_PID=$!
+trap 'kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
 
 ###############################################################################
 # General UI/UX                                                               #
@@ -163,11 +176,12 @@ defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
 # defaults write com.apple.universalaccess closeViewZoomFollowsFocus -bool true
 
 # Disable press-and-hold for keys in favor of key repeat
-# defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
+defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
 
-# Set a blazingly fast keyboard repeat rate
-# defaults write NSGlobalDomain KeyRepeat -int 1
-# defaults write NSGlobalDomain InitialKeyRepeat -int 10
+# Set a fast keyboard repeat rate (matches ubuntu.sh: 225ms initial delay, 15ms repeat interval)
+# Note: each unit is 15ms; requires logout/restart to take full effect.
+defaults write NSGlobalDomain KeyRepeat -int 1
+defaults write NSGlobalDomain InitialKeyRepeat -int 15
 
 # Set language and text formats
 # Note: if you’re in the US, replace `EUR` with `USD`, `Centimeters` with
@@ -250,6 +264,10 @@ defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
 
 # Enable HiDPI display modes (requires restart)
 # sudo defaults write /Library/Preferences/com.apple.windowserver DisplayResolutionEnabled -bool true
+
+# Night Shift (macOS equivalent of Ubuntu Night Light):
+# Managed via the private CoreBrightness framework rather than plain `defaults`,
+# so configure manually in System Settings -> Displays -> Night Shift.
 
 ###############################################################################
 # Finder                                                                      #
@@ -349,8 +367,9 @@ defaults write com.apple.finder WarnOnEmptyTrash -bool false
 # Enable AirDrop over Ethernet and on unsupported Macs running Lion
 defaults write com.apple.NetworkBrowser BrowseAllInterfaces -bool true
 
-# Show the ~/Library folder
-chflags nohidden ~/Library && xattr -d com.apple.FinderInfo ~/Library
+# Show the ~/Library folder (ignore missing FinderInfo xattr on modern macOS)
+chflags nohidden ~/Library
+xattr -d com.apple.FinderInfo ~/Library 2>/dev/null || true
 
 # Show the /Volumes folder
 sudo chflags nohidden /Volumes
@@ -369,8 +388,8 @@ defaults write com.apple.finder FXInfoPanesExpanded -dict \
 # Enable highlight hover effect for the grid view of a stack (Dock)
 # defaults write com.apple.dock mouse-over-hilite-stack -bool true
 
-# Set the icon size of Dock items to 36 pixels
-# defaults write com.apple.dock tilesize -int 36
+# Set the icon size of Dock items to 36 pixels (matches ubuntu.sh)
+defaults write com.apple.dock tilesize -int 36
 
 # Change minimize/maximize window effect
 # defaults write com.apple.dock mineffect -string "scale"
@@ -384,10 +403,17 @@ defaults write com.apple.finder FXInfoPanesExpanded -dict \
 # Show indicator lights for open applications in the Dock
 # defaults write com.apple.dock show-process-indicators -bool true
 
-# Wipe all (default) app icons from the Dock
-# This is only really useful when setting up a new Mac, or if you don’t use
-# the Dock to launch apps.
-#defaults write com.apple.dock persistent-apps -array
+# Wipe default app icons from the Dock and pin only preferred apps (if installed)
+defaults write com.apple.dock persistent-apps -array
+for dock_app in \
+	"/Applications/Google Chrome.app" \
+	"/Applications/iTerm.app" \
+	"/Applications/Spotify.app"; do
+	if [[ -d "$dock_app" ]]; then
+		defaults write com.apple.dock persistent-apps -array-add \
+			"<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>${dock_app}</string><key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>"
+	fi
+done
 
 # Show only open applications in the Dock
 #defaults write com.apple.dock static-only -bool true
@@ -469,90 +495,95 @@ defaults write com.apple.dock showLaunchpadGestureEnabled -int 0
 # Safari & WebKit                                                             #
 ###############################################################################
 
-# Privacy: don’t send search queries to Apple
-defaults write com.apple.Safari UniversalSearchEnabled -bool false
-defaults write com.apple.Safari SuppressSearchSuggestions -bool true
+# Modern macOS sandboxes Safari's preference domain behind Full Disk Access.
+# Check write access once so we skip cleanly instead of printing repeated errors.
+if defaults write com.apple.Safari UniversalSearchEnabled -bool false 2>/dev/null; then
+	# Privacy: don’t send search queries to Apple
+	defaults write com.apple.Safari SuppressSearchSuggestions -bool true
 
-# Press Tab to highlight each item on a web page
-#defaults write com.apple.Safari WebKitTabToLinksPreferenceKey -bool true
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2TabsToLinks -bool true
+	# Press Tab to highlight each item on a web page
+	#defaults write com.apple.Safari WebKitTabToLinksPreferenceKey -bool true
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2TabsToLinks -bool true
 
-# Show the full URL in the address bar (note: this still hides the scheme)
-defaults write com.apple.Safari ShowFullURLInSmartSearchField -bool true
+	# Show the full URL in the address bar (note: this still hides the scheme)
+	defaults write com.apple.Safari ShowFullURLInSmartSearchField -bool true
 
-# Set Safari’s home page to `about:blank` for faster loading
-defaults write com.apple.Safari HomePage -string "about:blank"
+	# Set Safari’s home page to `about:blank` for faster loading
+	defaults write com.apple.Safari HomePage -string "about:blank"
 
-# Prevent Safari from opening ‘safe’ files automatically after downloading
-defaults write com.apple.Safari AutoOpenSafeDownloads -bool false
+	# Prevent Safari from opening ‘safe’ files automatically after downloading
+	defaults write com.apple.Safari AutoOpenSafeDownloads -bool false
 
-# Allow hitting the Backspace key to go to the previous page in history
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2BackspaceKeyNavigationEnabled -bool true
+	# Allow hitting the Backspace key to go to the previous page in history
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2BackspaceKeyNavigationEnabled -bool true
 
-# Hide Safari’s bookmarks bar by default
-#defaults write com.apple.Safari ShowFavoritesBar -bool false
+	# Hide Safari’s bookmarks bar by default
+	#defaults write com.apple.Safari ShowFavoritesBar -bool false
 
-# Hide Safari’s sidebar in Top Sites
-#defaults write com.apple.Safari ShowSidebarInTopSites -bool false
+	# Hide Safari’s sidebar in Top Sites
+	#defaults write com.apple.Safari ShowSidebarInTopSites -bool false
 
-# Disable Safari’s thumbnail cache for History and Top Sites
-#defaults write com.apple.Safari DebugSnapshotsUpdatePolicy -int 2
+	# Disable Safari’s thumbnail cache for History and Top Sites
+	#defaults write com.apple.Safari DebugSnapshotsUpdatePolicy -int 2
 
-# Enable Safari’s debug menu
-defaults write com.apple.Safari IncludeInternalDebugMenu -bool true
+	# Enable Safari’s debug menu
+	defaults write com.apple.Safari IncludeInternalDebugMenu -bool true
 
-# Make Safari’s search banners default to Contains instead of Starts With
-#defaults write com.apple.Safari FindOnPageMatchesWordStartsOnly -bool false
+	# Make Safari’s search banners default to Contains instead of Starts With
+	#defaults write com.apple.Safari FindOnPageMatchesWordStartsOnly -bool false
 
-# Remove useless icons from Safari’s bookmarks bar
-#defaults write com.apple.Safari ProxiesInBookmarksBar "()"
+	# Remove useless icons from Safari’s bookmarks bar
+	#defaults write com.apple.Safari ProxiesInBookmarksBar "()"
 
-# Enable the Develop menu and the Web Inspector in Safari
-defaults write com.apple.Safari IncludeDevelopMenu -bool true
-defaults write com.apple.Safari WebKitDeveloperExtrasEnabledPreferenceKey -bool true
-defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled -bool true
+	# Enable the Develop menu and the Web Inspector in Safari
+	defaults write com.apple.Safari IncludeDevelopMenu -bool true
+	defaults write com.apple.Safari WebKitDeveloperExtrasEnabledPreferenceKey -bool true
+	defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2DeveloperExtrasEnabled -bool true
+
+	# Enable continuous spellchecking
+	#defaults write com.apple.Safari WebContinuousSpellCheckingEnabled -bool true
+	# Disable auto-correct
+	#defaults write com.apple.Safari WebAutomaticSpellingCorrectionEnabled -bool false
+
+	# Disable AutoFill
+	#defaults write com.apple.Safari AutoFillFromAddressBook -bool false
+	#defaults write com.apple.Safari AutoFillPasswords -bool false
+	#defaults write com.apple.Safari AutoFillCreditCardData -bool false
+	#defaults write com.apple.Safari AutoFillMiscellaneousForms -bool false
+
+	# Warn about fraudulent websites
+	defaults write com.apple.Safari WarnAboutFraudulentWebsites -bool true
+
+	# Disable plug-ins
+	#defaults write com.apple.Safari WebKitPluginsEnabled -bool false
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2PluginsEnabled -bool false
+
+	# Disable Java
+	#defaults write com.apple.Safari WebKitJavaEnabled -bool false
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaEnabled -bool false
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaEnabledForLocalFiles -bool false
+
+	# Block pop-up windows
+	defaults write com.apple.Safari WebKitJavaScriptCanOpenWindowsAutomatically -bool false
+	defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaScriptCanOpenWindowsAutomatically -bool false
+
+	# Disable auto-playing video
+	#defaults write com.apple.Safari WebKitMediaPlaybackAllowsInline -bool false
+	#defaults write com.apple.SafariTechnologyPreview WebKitMediaPlaybackAllowsInline -bool false
+	#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2AllowsInlineMediaPlayback -bool false
+	#defaults write com.apple.SafariTechnologyPreview com.apple.Safari.ContentPageGroupIdentifier.WebKit2AllowsInlineMediaPlayback -bool false
+
+	# Enable “Do Not Track”
+	defaults write com.apple.Safari SendDoNotTrackHTTPHeader -bool true
+
+	# Update extensions automatically
+	defaults write com.apple.Safari InstallExtensionUpdatesAutomatically -bool true
+else
+	echo "ℹ️  Skipping Safari defaults (grant your terminal Full Disk Access in System Settings -> Privacy & Security to allow writing com.apple.Safari)."
+fi
 
 # Add a context menu item for showing the Web Inspector in web views
 defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
-
-# Enable continuous spellchecking
-#defaults write com.apple.Safari WebContinuousSpellCheckingEnabled -bool true
-# Disable auto-correct
-#defaults write com.apple.Safari WebAutomaticSpellingCorrectionEnabled -bool false
-
-# Disable AutoFill
-#defaults write com.apple.Safari AutoFillFromAddressBook -bool false
-#defaults write com.apple.Safari AutoFillPasswords -bool false
-#defaults write com.apple.Safari AutoFillCreditCardData -bool false
-#defaults write com.apple.Safari AutoFillMiscellaneousForms -bool false
-
-# Warn about fraudulent websites
-defaults write com.apple.Safari WarnAboutFraudulentWebsites -bool true
-
-# Disable plug-ins
-#defaults write com.apple.Safari WebKitPluginsEnabled -bool false
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2PluginsEnabled -bool false
-
-# Disable Java
-#defaults write com.apple.Safari WebKitJavaEnabled -bool false
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaEnabled -bool false
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaEnabledForLocalFiles -bool false
-
-# Block pop-up windows
-defaults write com.apple.Safari WebKitJavaScriptCanOpenWindowsAutomatically -bool false
-defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2JavaScriptCanOpenWindowsAutomatically -bool false
-
-# Disable auto-playing video
-#defaults write com.apple.Safari WebKitMediaPlaybackAllowsInline -bool false
-#defaults write com.apple.SafariTechnologyPreview WebKitMediaPlaybackAllowsInline -bool false
-#defaults write com.apple.Safari com.apple.Safari.ContentPageGroupIdentifier.WebKit2AllowsInlineMediaPlayback -bool false
-#defaults write com.apple.SafariTechnologyPreview com.apple.Safari.ContentPageGroupIdentifier.WebKit2AllowsInlineMediaPlayback -bool false
-
-# Enable “Do Not Track”
-defaults write com.apple.Safari SendDoNotTrackHTTPHeader -bool true
-
-# Update extensions automatically
-defaults write com.apple.Safari InstallExtensionUpdatesAutomatically -bool true
 
 ###############################################################################
 # Mail                                                                        #
@@ -800,26 +831,18 @@ defaults write com.google.Chrome AppleEnableMouseSwipeNavigateWithScrolls -bool 
 #defaults write com.operasoftware.OperaDeveloper PMPrintingExpandedStateForPrint2 -boolean true
 
 ###############################################################################
-# Kill affected applications                                                  #
+# Restart affected system services                                            #
 ###############################################################################
 
-for app in "Activity Monitor" \
-	"Address Book" \
-	"Calendar" \
+# Only restart background system UI processes here. Never kill Terminal/iTerm2
+# or user apps like Chrome mid-installation (killing Terminal aborts install.sh).
+for app in \
 	"cfprefsd" \
-	"Contacts" \
 	"Dock" \
 	"Finder" \
-	"Google Chrome Canary" \
-	"Google Chrome" \
-	"Mail" \
-	"Messages" \
-	"Opera" \
-	"Photos" \
-	"Safari" \
-	"SystemUIServer" \
-	"Terminal" \
-	"iCal"; do
-	killall "${app}" &> /dev/null
+	"SystemUIServer"; do
+	killall "${app}" &>/dev/null || true
 done
-echo "Done. Note that some of these changes require a logout/restart to take effect."
+
+echo "✨ macOS defaults applied!"
+echo "ℹ️  Note: Restart apps (e.g. Chrome, Safari, iTerm2) and log out/back in for keyboard repeat and system changes to take full effect."

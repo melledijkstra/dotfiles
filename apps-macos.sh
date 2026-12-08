@@ -8,6 +8,8 @@ SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 source "$SOURCE_DIR/lib/os.sh"
 source "$SOURCE_DIR/lib/node.sh"
 
+load_homebrew
+
 if ! is_macos; then
   echo "❌ Error: apps-macos.sh is only intended for macOS systems."
   exit 1

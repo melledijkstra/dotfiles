@@ -26,23 +26,13 @@ if is_macos; then
   fi
 
   # 2. Ensure Homebrew is installed and loaded in PATH
-  if ! command -v brew &>/dev/null; then
-    if [[ -x "/opt/homebrew/bin/brew" ]]; then
-      eval "$(/opt/homebrew/bin/brew shellenv)"
-    elif [[ -x "/usr/local/bin/brew" ]]; then
-      eval "$(/usr/local/bin/brew shellenv)"
-    fi
-  fi
+  load_homebrew
 
   if ! command -v brew &>/dev/null; then
     echo "🍺 Installing Homebrew..."
     BREW_INSTALL_SCRIPT="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     /bin/bash -c "$BREW_INSTALL_SCRIPT"
-    if [[ -x "/opt/homebrew/bin/brew" ]]; then
-      eval "$(/opt/homebrew/bin/brew shellenv)"
-    elif [[ -x "/usr/local/bin/brew" ]]; then
-      eval "$(/usr/local/bin/brew shellenv)"
-    fi
+    load_homebrew
   else
     echo "✅ Homebrew already installed."
   fi

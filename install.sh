@@ -60,6 +60,9 @@ cd "$SOURCE_DIR"
 
 source "$SOURCE_DIR/lib/os.sh"
 
+# Ensure Homebrew binaries (e.g. stow, gh) are in PATH on macOS
+load_homebrew
+
 # OS Validation
 if ! is_macos && ! is_linux; then
   echo "❌ Error: This dotfiles setup only supports macOS and Linux (Ubuntu)."
@@ -86,6 +89,7 @@ RUN_APPS_MACOS=0
 RUN_APT=0
 RUN_APPS_LINUX=0
 RUN_BOOTSTRAP=0
+RUN_SSH=0
 RUN_SECRETS=0
 SECRETS_REPO_URL=""
 SECRETS_TARGET_DIR="${SECRETS_DIR:-$HOME/projects/secrets}"
@@ -115,6 +119,10 @@ if ask_yes_no "🔗 Sync dotfiles to home directory (bootstrap.sh)?"; then
   RUN_BOOTSTRAP=1
 fi
 
+if ask_yes_no "🔑 Setup SSH keys & GitHub authentication (ssh.sh)?"; then
+  RUN_SSH=1
+fi
+
 if [[ -d "$SECRETS_TARGET_DIR/.git" ]]; then
   if ask_yes_no "🔐 Update secrets repository ($SECRETS_TARGET_DIR)?"; then
     RUN_SECRETS=1
@@ -122,11 +130,7 @@ if [[ -d "$SECRETS_TARGET_DIR/.git" ]]; then
 else
   if ask_yes_no "🔐 Clone a private secrets repository into $SECRETS_TARGET_DIR?"; then
     printf "   Secrets repo Git URL (e.g. git@github.com:user/secrets.git): "
-    if [[ -r /dev/tty ]]; then
-      read -r SECRETS_REPO_URL < /dev/tty
-    else
-      read -r SECRETS_REPO_URL
-    fi
+    read_tty SECRETS_REPO_URL
     if [[ -n "$SECRETS_REPO_URL" ]]; then
       RUN_SECRETS=1
     else
@@ -165,6 +169,7 @@ echo "   • Ensure core prerequisites (core.sh)"
 [[ $RUN_APT -eq 1 ]]        && echo "   • Install/upgrade Ubuntu packages (apt.sh)"
 [[ $RUN_APPS_LINUX -eq 1 ]] && echo "   • Install Linux GUI apps & dev tools (apps-linux.sh)"
 [[ $RUN_BOOTSTRAP -eq 1 ]]  && echo "   • Back up conflicts & symlink dotfiles to \$HOME (bootstrap.sh)"
+[[ $RUN_SSH -eq 1 ]]        && echo "   • Setup SSH keys & GitHub authentication (ssh.sh)"
 [[ $RUN_SECRETS -eq 1 ]]    && echo "   • Sync private secrets repository ($SECRETS_TARGET_DIR)"
 [[ $RUN_VSCODE -eq 1 ]]     && echo "   • Configure VS Code extensions & settings (vscode.sh)"
 [[ $RUN_AGENTS -eq 1 ]]     && echo "   • Install AI agent skills & Antigravity plugins (agents.sh)"
@@ -194,6 +199,8 @@ fi
 # ------------------------------------------------------------------------------
 echo ""
 bash "$SOURCE_DIR/core.sh"
+# Reload Homebrew PATH in this shell so all subsequent scripts can find stow, gh, etc.
+load_homebrew
 
 if [[ $RUN_BREW -eq 1 ]]; then
   echo ""
@@ -220,6 +227,11 @@ if [[ $RUN_BOOTSTRAP -eq 1 ]]; then
   bash "$SOURCE_DIR/bootstrap.sh" --force
 fi
 
+if [[ $RUN_SSH -eq 1 ]]; then
+  echo ""
+  bash "$SOURCE_DIR/ssh.sh"
+fi
+
 if [[ $RUN_SECRETS -eq 1 ]]; then
   echo ""
   echo "🔐 Setting up secrets repository in $SECRETS_TARGET_DIR..."
@@ -227,7 +239,10 @@ if [[ $RUN_SECRETS -eq 1 ]]; then
     git -C "$SECRETS_TARGET_DIR" pull --ff-only || echo "⚠️  Could not fast-forward $SECRETS_TARGET_DIR (local changes or diverged branch?)."
   else
     mkdir -p "$(dirname "$SECRETS_TARGET_DIR")"
-    git clone "$SECRETS_REPO_URL" "$SECRETS_TARGET_DIR"
+    if ! git clone "$SECRETS_REPO_URL" "$SECRETS_TARGET_DIR"; then
+      echo "⚠️  Could not clone secrets repository ($SECRETS_REPO_URL)."
+      echo "   Ensure your SSH key is configured (./ssh.sh) and retry: git clone $SECRETS_REPO_URL $SECRETS_TARGET_DIR"
+    fi
   fi
   if [[ -d "$SECRETS_TARGET_DIR/.githooks" ]]; then
     git -C "$SECRETS_TARGET_DIR" config core.hooksPath .githooks

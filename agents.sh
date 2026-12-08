@@ -7,7 +7,10 @@
 set -eo pipefail
 
 SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$SOURCE_DIR/lib/os.sh"
 source "$SOURCE_DIR/lib/node.sh"
+
+load_homebrew
 
 echo "🤖 Setting up AI agent skills & Antigravity plugins..."
 
@@ -61,7 +64,9 @@ install_agent_skills() {
       echo "  [✓] $spec is already installed"
     else
       echo "  [+] Installing $spec..."
-      npx --yes skills add "$spec" -g -y || echo "  [!] Failed to install $spec"
+      # Target only the neutral 'universal' agent (~/.agents/skills) so skills are not
+      # fanned out across every coding harness (without -a, `-y` installs to all agents).
+      npx --yes skills add "$spec" -g -a universal -y || echo "  [!] Failed to install $spec"
     fi
   done
 }

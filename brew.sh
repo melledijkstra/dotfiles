@@ -5,18 +5,13 @@
 set -e
 
 SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$SOURCE_DIR/lib/os.sh"
 
 # Ensure core prerequisites (Xcode CLT, Homebrew, git, curl, zsh, stow, Oh My Zsh) are installed
 bash "$SOURCE_DIR/core.sh"
 
-# Ensure Homebrew is in PATH for current session
-if ! command -v brew &> /dev/null; then
-    if [[ "$(uname -m)" == "arm64" ]]; then
-        eval "$(/opt/homebrew/bin/brew shellenv)"
-    else
-        eval "$(/usr/local/bin/brew shellenv)"
-    fi
-fi
+# Ensure Homebrew is in PATH for current session (core.sh runs in a subshell)
+load_homebrew
 
 # Make sure we’re using the latest Homebrew.
 brew update
