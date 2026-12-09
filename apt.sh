@@ -32,7 +32,7 @@ PACKAGES=(
   python3
   tree
 
-  # Secrets Management (sops is installed from GitHub releases via apps-linux.sh)
+  # Secrets Management (sops is installed from GitHub releases via tools-linux.sh)
   age
   direnv
 

@@ -43,7 +43,7 @@ install_agent_skills() {
 
   if ! command -v npx &>/dev/null; then
     echo "ℹ️  Skipping agent skills because 'npx' is not available."
-    echo "   Run apps-macos.sh (macOS) or apps-linux.sh (Linux) first to install Node.js."
+    echo "   Run apps-macos.sh (macOS) or tools-linux.sh (Linux) first to install Node.js."
     return 0
   fi
 
@@ -79,7 +79,7 @@ install_antigravity_plugins() {
 
   if ! command -v agy &>/dev/null; then
     echo "ℹ️  Skipping Antigravity plugins because 'agy' is not available."
-    echo "   Run apps-macos.sh (macOS) or apps-linux.sh (Linux) first."
+    echo "   Run apps-macos.sh (macOS) or tools-linux.sh (Linux) first."
     return 0
   fi
 

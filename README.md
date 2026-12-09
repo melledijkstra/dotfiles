@@ -41,9 +41,11 @@ You can also run individual steps manually:
 
 # On Ubuntu / Debian:
 ./apt.sh
-# optional: installs GUI apps, e.g. Google Chrome, VS Code, Spotify and various dev tools
+# optional: installs CLI dev tools (agy, Node.js/pnpm, gh, sops, Ruby gems)
+./tools-linux.sh
+# optional (desktop Linux only): installs GUI apps (Google Chrome, VS Code, Spotify)
 ./apps-linux.sh
-# optional: applies sensible Ubuntu (GNOME) desktop defaults
+# optional (desktop Linux only): applies sensible Ubuntu (GNOME) desktop defaults
 ./ubuntu.sh
 
 # On macOS:
@@ -123,7 +125,7 @@ Your private key at `~/.config/sops/age/keys.txt` is **never** committed to git.
 
 On a new Linux or macOS machine:
 
-1. Install packages and stow dotfiles as usual (`./install.sh`, or `./brew.sh` on macOS / `./apt.sh && ./apps-linux.sh` on Ubuntu + `./bootstrap.sh`).
+1. Install packages and stow dotfiles as usual (`./install.sh`, or `./brew.sh` on macOS / `./apt.sh && ./tools-linux.sh` on Ubuntu/Debian + `./bootstrap.sh`).
 2. Restore your private `age` key with strict permissions:
    ```bash
    mkdir -p ~/.config/sops/age && chmod 700 ~/.config/sops/age
