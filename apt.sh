@@ -5,6 +5,7 @@
 set -e
 
 SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+source "$SOURCE_DIR/lib/os.sh"
 
 # Ensure core prerequisites (git, curl, zsh, stow, Oh My Zsh) are installed
 bash "$SOURCE_DIR/core.sh"
@@ -25,32 +26,41 @@ PACKAGES=(
   git
   git-lfs
 
-  # File Processing
-  ffmpeg
-  gifsicle
-  libimage-exiftool-perl
-
-  # Development Tools
+  # Core CLI & Build Tools
   build-essential
-  golang-go
   jq
-  libnss3-tools
-  mkcert
   python3
-  ruby-full
   tree
-  fonts-firacode
 
   # Secrets Management (sops is installed from GitHub releases via apps-linux.sh)
   age
   direnv
 
-  # Desktop Notifications (used by Looper system.notify)
-  libnotify-bin
-
   # Containers
   # docker.io # for now disabled
 )
+
+# Heavier workstation & desktop packages (skipped on headless servers / Raspberry Pi OS Lite)
+if is_headless; then
+  echo "ℹ️  Headless Linux detected — skipping heavy workstation/desktop apt packages."
+else
+  PACKAGES+=(
+    # File Processing
+    ffmpeg
+    gifsicle
+    libimage-exiftool-perl
+
+    # Workstation Development Tools & Fonts
+    golang-go
+    libnss3-tools
+    mkcert
+    ruby-full
+    fonts-firacode
+
+    # Desktop Notifications (used by Looper system.notify)
+    libnotify-bin
+  )
+fi
 
 sudo apt install -y "${PACKAGES[@]}"
 

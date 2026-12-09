@@ -107,11 +107,17 @@ if is_macos; then
     RUN_APPS_MACOS=1
   fi
 elif is_linux; then
-  if ask_yes_no "📦 Install/Upgrade Ubuntu CLI packages (apt.sh)?"; then
+  if ask_yes_no "📦 Install/Upgrade Ubuntu/Debian CLI packages (apt.sh)?"; then
     RUN_APT=1
   fi
-  if ask_yes_no "🖥️  Install Linux applications & dev tools (apps-linux.sh)?"; then
-    RUN_APPS_LINUX=1
+  if is_headless; then
+    if ask_yes_no "🛠️  Install Linux CLI dev tools (apps-linux.sh)?"; then
+      RUN_APPS_LINUX=1
+    fi
+  else
+    if ask_yes_no "🖥️  Install Linux applications & dev tools (apps-linux.sh)?"; then
+      RUN_APPS_LINUX=1
+    fi
   fi
 fi
 
@@ -139,8 +145,10 @@ else
   fi
 fi
 
-if ask_yes_no "💻 Setup VS Code extensions & settings (vscode.sh)?"; then
-  RUN_VSCODE=1
+if ! is_headless; then
+  if ask_yes_no "💻 Setup VS Code extensions & settings (vscode.sh)?"; then
+    RUN_VSCODE=1
+  fi
 fi
 
 if ask_yes_no "🤖 Setup AI agent skills & Antigravity plugins (agents.sh)?"; then
@@ -155,7 +163,7 @@ if is_macos; then
   if ask_yes_no "💻 Apply macOS system defaults (macos.sh)?"; then
     RUN_MACOS=1
   fi
-elif is_ubuntu && ! is_wsl; then
+elif is_ubuntu && ! is_wsl && ! is_headless; then
   if ask_yes_no "💻 Apply Ubuntu desktop defaults (ubuntu.sh)?"; then
     RUN_UBUNTU=1
   fi

@@ -96,7 +96,12 @@ if [[ -n "$ZSH_PATH" ]]; then
     if [[ -f /etc/shells ]] && ! grep -qx "$ZSH_PATH" /etc/shells; then
       echo "$ZSH_PATH" | sudo tee -a /etc/shells >/dev/null
     fi
-    chsh -s "$ZSH_PATH"
+    # Use sudo chsh on Linux so it works on accounts with locked passwords (e.g. cloud-init SSH-only setups)
+    if is_linux && command -v sudo &>/dev/null; then
+      sudo chsh -s "$ZSH_PATH" "$USER" || chsh -s "$ZSH_PATH"
+    else
+      chsh -s "$ZSH_PATH"
+    fi
   else
     echo "✅ Default shell is already zsh ($ZSH_PATH)."
   fi

@@ -17,8 +17,8 @@ if ! is_ubuntu; then
   exit 1
 fi
 
-if is_wsl; then
-  echo "ℹ️  WSL environment detected — skipping Ubuntu desktop defaults."
+if is_wsl || is_headless; then
+  echo "ℹ️  WSL or headless Linux detected — skipping Ubuntu desktop defaults."
   exit 0
 fi
 

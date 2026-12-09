@@ -23,11 +23,13 @@ fi
 
 echo "🚀 Installing Linux applications..."
 
-if is_wsl; then
-  echo "ℹ️  WSL environment detected — skipping Linux desktop GUI apps (Google Chrome, VS Code, Spotify)."
+if is_wsl || is_headless; then
+  echo "ℹ️  WSL or headless Linux detected — skipping Linux desktop GUI apps (Google Chrome, VS Code, Spotify)."
 else
-  # 1. Google Chrome
-  if command -v google-chrome &>/dev/null; then
+  # 1. Google Chrome (official .deb is amd64-only)
+  if ! is_amd64; then
+    echo "ℹ️  Skipping Google Chrome (amd64 only; detected $(get_arch))."
+  elif command -v google-chrome &>/dev/null; then
     echo "✅ Google Chrome is already installed."
   else
     echo "🌐 Installing Google Chrome..."
@@ -53,6 +55,7 @@ else
 fi
 
 # 3. Antigravity CLI (agy)
+export PATH="$HOME/.antigravity/bin:$HOME/.local/bin:$PATH"
 if command -v agy &>/dev/null; then
   echo "✅ Antigravity CLI (agy) is already installed."
 else
@@ -60,12 +63,21 @@ else
   curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 
-# 4. Node.js (via nvm) & pnpm (via Corepack)
-install_node_and_pnpm
+# 4. Node.js & pnpm
+# On headless hosts (e.g. Raspberry Pi) where system Node.js is already provisioned
+# (such as via NodeSource for systemd services), keep system Node to avoid conflicting
+# with an extra nvm-managed installation.
+if is_headless && command -v node &>/dev/null && [[ ! -d "$HOME/.nvm" && ! -d "${XDG_CONFIG_HOME:-$HOME/.config}/nvm" ]]; then
+  echo "✅ System Node.js is already installed ($(node -v)) — skipping nvm on headless host."
+else
+  install_node_and_pnpm
+fi
 
-# 6. Spotify (desktop Linux only)
-if ! is_wsl; then
-  if command -v spotify &>/dev/null; then
+# 6. Spotify (desktop Linux amd64 only)
+if ! is_wsl && ! is_headless; then
+  if ! is_amd64; then
+    echo "ℹ️  Skipping Spotify (amd64 only; detected $(get_arch))."
+  elif command -v spotify &>/dev/null; then
     echo "✅ Spotify is already installed."
   else
     echo "🎵 Installing Spotify..."
