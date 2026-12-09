@@ -41,6 +41,8 @@ You can also run individual steps manually:
 
 # On Ubuntu / Debian:
 ./apt.sh
+# optional (desktop Linux only): installs workstation/desktop apt packages (ffmpeg, go, ruby, fonts, etc.)
+./apt-desktop.sh
 # optional: installs CLI dev tools (agy, Node.js/pnpm, gh, sops, Ruby gems)
 ./tools-linux.sh
 # optional (desktop Linux only): installs GUI apps (Google Chrome, VS Code, Spotify)

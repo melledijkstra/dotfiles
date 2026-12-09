@@ -87,6 +87,7 @@ echo "  [✓] Core prerequisites (git, curl, zsh, stow, Oh My Zsh) [Required]"
 RUN_BREW=0
 RUN_APPS_MACOS=0
 RUN_APT=0
+RUN_APT_DESKTOP=0
 RUN_TOOLS_LINUX=0
 RUN_APPS_LINUX=0
 RUN_BOOTSTRAP=0
@@ -110,6 +111,11 @@ if is_macos; then
 elif is_linux; then
   if ask_yes_no "📦 Install/Upgrade Ubuntu/Debian CLI packages (apt.sh)?"; then
     RUN_APT=1
+  fi
+  if ! is_headless; then
+    if ask_yes_no "🖥️  Install desktop & workstation apt packages (apt-desktop.sh)?"; then
+      RUN_APT_DESKTOP=1
+    fi
   fi
   if ask_yes_no "🛠️  Install Linux CLI dev tools (tools-linux.sh)?"; then
     RUN_TOOLS_LINUX=1
@@ -174,7 +180,8 @@ echo "📋 Summary of planned actions:"
 echo "   • Ensure core prerequisites (core.sh)"
 [[ $RUN_BREW -eq 1 ]]       && echo "   • Install/upgrade Homebrew packages (brew.sh)"
 [[ $RUN_APPS_MACOS -eq 1 ]] && echo "   • Install macOS apps & dev tools (apps-macos.sh)"
-[[ $RUN_APT -eq 1 ]]         && echo "   • Install/upgrade Ubuntu/Debian packages (apt.sh)"
+[[ $RUN_APT -eq 1 ]]         && echo "   • Install/upgrade Ubuntu/Debian CLI packages (apt.sh)"
+[[ $RUN_APT_DESKTOP -eq 1 ]] && echo "   • Install desktop & workstation apt packages (apt-desktop.sh)"
 [[ $RUN_TOOLS_LINUX -eq 1 ]] && echo "   • Install Linux CLI dev tools (tools-linux.sh)"
 [[ $RUN_APPS_LINUX -eq 1 ]]  && echo "   • Install Linux desktop applications (apps-linux.sh)"
 [[ $RUN_BOOTSTRAP -eq 1 ]]   && echo "   • Back up conflicts & symlink dotfiles to \$HOME (bootstrap.sh)"
@@ -224,6 +231,11 @@ fi
 if [[ $RUN_APT -eq 1 ]]; then
   echo ""
   bash "$SOURCE_DIR/apt.sh"
+fi
+
+if [[ $RUN_APT_DESKTOP -eq 1 ]]; then
+  echo ""
+  bash "$SOURCE_DIR/apt-desktop.sh"
 fi
 
 if [[ $RUN_TOOLS_LINUX -eq 1 ]]; then

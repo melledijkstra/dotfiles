@@ -79,7 +79,7 @@ if command -v gem &>/dev/null; then
     sudo gem install bundler jekyll
   fi
 else
-  echo "ℹ️  'gem' not found — install ruby-full via apt.sh first to set up bundler & jekyll."
+  echo "ℹ️  'gem' not found — install ruby-full via apt-desktop.sh first to set up bundler & jekyll."
 fi
 
 echo "✨ Linux CLI dev tools setup completed!"
