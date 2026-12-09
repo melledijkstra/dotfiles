@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-# Install essential applications & tools on Ubuntu/Debian using apt
+# Install essential CLI applications & tools on Ubuntu/Debian using apt
+# (works on both desktop and headless Linux hosts; see apt-desktop.sh for workstation/desktop packages)
 
 set -e
 
@@ -13,7 +14,7 @@ echo "📦 Updating apt package index and upgrading installed packages..."
 sudo apt update
 sudo apt upgrade -y
 
-echo "🚀 Installing packages via apt..."
+echo "🚀 Installing CLI packages via apt..."
 
 PACKAGES=(
   # Shell & Dotfiles management
@@ -25,28 +26,15 @@ PACKAGES=(
   git
   git-lfs
 
-  # File Processing
-  ffmpeg
-  gifsicle
-  libimage-exiftool-perl
-
-  # Development Tools
+  # Core CLI & Build Tools
   build-essential
-  golang-go
   jq
-  libnss3-tools
-  mkcert
   python3
-  ruby-full
   tree
-  fonts-firacode
 
-  # Secrets Management (sops is installed from GitHub releases via apps-linux.sh)
+  # Secrets Management (sops is installed from GitHub releases via tools-linux.sh)
   age
   direnv
-
-  # Desktop Notifications (used by Looper system.notify)
-  libnotify-bin
 
   # Containers
   # docker.io # for now disabled

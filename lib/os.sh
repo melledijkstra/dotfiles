@@ -39,6 +39,39 @@ is_ubuntu() {
     is_linux && [[ -f /etc/os-release ]] && grep -qiE '^ID(_LIKE)?=.*(ubuntu|debian)' /etc/os-release
 }
 
+# Detect normalized CPU architecture (amd64, arm64, armhf, or raw uname -m)
+get_arch() {
+    case "$(uname -m)" in
+        x86_64|amd64)  echo "amd64" ;;
+        aarch64|arm64) echo "arm64" ;;
+        armv7l|armhf)  echo "armhf" ;;
+        *)             uname -m ;;
+    esac
+}
+
+# Helper to check if running on x86_64 / amd64
+is_amd64() {
+    [[ "$(get_arch)" == "amd64" ]]
+}
+
+# Helper to check if running in a headless Linux environment (no desktop/GUI)
+# Returns true on servers, Raspberry Pi OS Lite, and cloud VMs without X11/Wayland sessions.
+is_headless() {
+    is_linux || return 1
+
+    # Active GUI display session present
+    if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+        return 1
+    fi
+
+    # Installed desktop session (handles running over SSH on a desktop Linux machine)
+    if find /usr/share/xsessions /usr/share/wayland-sessions -maxdepth 1 -name '*.desktop' 2>/dev/null | grep -q .; then
+        return 1
+    fi
+
+    return 0
+}
+
 # Add Homebrew to PATH in the current shell session on macOS if installed.
 # Needed because child scripts (e.g. core.sh) cannot export PATH changes back to
 # their parent shell on a fresh machine before ~/.zshrc is active.

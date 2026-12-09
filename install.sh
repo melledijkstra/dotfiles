@@ -87,6 +87,8 @@ echo "  [✓] Core prerequisites (git, curl, zsh, stow, Oh My Zsh) [Required]"
 RUN_BREW=0
 RUN_APPS_MACOS=0
 RUN_APT=0
+RUN_APT_DESKTOP=0
+RUN_TOOLS_LINUX=0
 RUN_APPS_LINUX=0
 RUN_BOOTSTRAP=0
 RUN_SSH=0
@@ -107,11 +109,21 @@ if is_macos; then
     RUN_APPS_MACOS=1
   fi
 elif is_linux; then
-  if ask_yes_no "📦 Install/Upgrade Ubuntu CLI packages (apt.sh)?"; then
+  if ask_yes_no "📦 Install/Upgrade Ubuntu/Debian CLI packages (apt.sh)?"; then
     RUN_APT=1
   fi
-  if ask_yes_no "🖥️  Install Linux applications & dev tools (apps-linux.sh)?"; then
-    RUN_APPS_LINUX=1
+  if ! is_headless; then
+    if ask_yes_no "🖥️  Install desktop & workstation apt packages (apt-desktop.sh)?"; then
+      RUN_APT_DESKTOP=1
+    fi
+  fi
+  if ask_yes_no "🛠️  Install Linux CLI dev tools (tools-linux.sh)?"; then
+    RUN_TOOLS_LINUX=1
+  fi
+  if ! is_wsl && ! is_headless; then
+    if ask_yes_no "🖥️  Install Linux desktop applications (apps-linux.sh)?"; then
+      RUN_APPS_LINUX=1
+    fi
   fi
 fi
 
@@ -139,8 +151,10 @@ else
   fi
 fi
 
-if ask_yes_no "💻 Setup VS Code extensions & settings (vscode.sh)?"; then
-  RUN_VSCODE=1
+if ! is_headless; then
+  if ask_yes_no "💻 Setup VS Code extensions & settings (vscode.sh)?"; then
+    RUN_VSCODE=1
+  fi
 fi
 
 if ask_yes_no "🤖 Setup AI agent skills & Antigravity plugins (agents.sh)?"; then
@@ -155,7 +169,7 @@ if is_macos; then
   if ask_yes_no "💻 Apply macOS system defaults (macos.sh)?"; then
     RUN_MACOS=1
   fi
-elif is_ubuntu && ! is_wsl; then
+elif is_ubuntu && ! is_wsl && ! is_headless; then
   if ask_yes_no "💻 Apply Ubuntu desktop defaults (ubuntu.sh)?"; then
     RUN_UBUNTU=1
   fi
@@ -166,16 +180,18 @@ echo "📋 Summary of planned actions:"
 echo "   • Ensure core prerequisites (core.sh)"
 [[ $RUN_BREW -eq 1 ]]       && echo "   • Install/upgrade Homebrew packages (brew.sh)"
 [[ $RUN_APPS_MACOS -eq 1 ]] && echo "   • Install macOS apps & dev tools (apps-macos.sh)"
-[[ $RUN_APT -eq 1 ]]        && echo "   • Install/upgrade Ubuntu packages (apt.sh)"
-[[ $RUN_APPS_LINUX -eq 1 ]] && echo "   • Install Linux GUI apps & dev tools (apps-linux.sh)"
-[[ $RUN_BOOTSTRAP -eq 1 ]]  && echo "   • Back up conflicts & symlink dotfiles to \$HOME (bootstrap.sh)"
-[[ $RUN_SSH -eq 1 ]]        && echo "   • Setup SSH keys & GitHub authentication (ssh.sh)"
-[[ $RUN_SECRETS -eq 1 ]]    && echo "   • Sync private secrets repository ($SECRETS_TARGET_DIR)"
-[[ $RUN_VSCODE -eq 1 ]]     && echo "   • Configure VS Code extensions & settings (vscode.sh)"
-[[ $RUN_AGENTS -eq 1 ]]     && echo "   • Install AI agent skills & Antigravity plugins (agents.sh)"
-[[ $RUN_SYNC_REPOS -eq 1 ]] && echo "   • Clone/update development repositories (sync-repos)"
-[[ $RUN_MACOS -eq 1 ]]      && echo "   • Apply macOS system defaults (macos.sh)"
-[[ $RUN_UBUNTU -eq 1 ]]     && echo "   • Apply Ubuntu desktop defaults (ubuntu.sh)"
+[[ $RUN_APT -eq 1 ]]         && echo "   • Install/upgrade Ubuntu/Debian CLI packages (apt.sh)"
+[[ $RUN_APT_DESKTOP -eq 1 ]] && echo "   • Install desktop & workstation apt packages (apt-desktop.sh)"
+[[ $RUN_TOOLS_LINUX -eq 1 ]] && echo "   • Install Linux CLI dev tools (tools-linux.sh)"
+[[ $RUN_APPS_LINUX -eq 1 ]]  && echo "   • Install Linux desktop applications (apps-linux.sh)"
+[[ $RUN_BOOTSTRAP -eq 1 ]]   && echo "   • Back up conflicts & symlink dotfiles to \$HOME (bootstrap.sh)"
+[[ $RUN_SSH -eq 1 ]]         && echo "   • Setup SSH keys & GitHub authentication (ssh.sh)"
+[[ $RUN_SECRETS -eq 1 ]]     && echo "   • Sync private secrets repository ($SECRETS_TARGET_DIR)"
+[[ $RUN_VSCODE -eq 1 ]]      && echo "   • Configure VS Code extensions & settings (vscode.sh)"
+[[ $RUN_AGENTS -eq 1 ]]      && echo "   • Install AI agent skills & Antigravity plugins (agents.sh)"
+[[ $RUN_SYNC_REPOS -eq 1 ]]  && echo "   • Clone/update development repositories (sync-repos)"
+[[ $RUN_MACOS -eq 1 ]]       && echo "   • Apply macOS system defaults (macos.sh)"
+[[ $RUN_UBUNTU -eq 1 ]]      && echo "   • Apply Ubuntu desktop defaults (ubuntu.sh)"
 echo ""
 
 if ! ask_yes_no "Proceed with installation?"; then
@@ -215,6 +231,16 @@ fi
 if [[ $RUN_APT -eq 1 ]]; then
   echo ""
   bash "$SOURCE_DIR/apt.sh"
+fi
+
+if [[ $RUN_APT_DESKTOP -eq 1 ]]; then
+  echo ""
+  bash "$SOURCE_DIR/apt-desktop.sh"
+fi
+
+if [[ $RUN_TOOLS_LINUX -eq 1 ]]; then
+  echo ""
+  bash "$SOURCE_DIR/tools-linux.sh"
 fi
 
 if [[ $RUN_APPS_LINUX -eq 1 ]]; then
