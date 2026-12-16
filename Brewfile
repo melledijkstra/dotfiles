@@ -50,6 +50,7 @@ cask "bruno"
 cask "google-chrome"
 cask "spotify"
 cask "raycast"
+cask "antigravity"
 
 ## Fonts
 cask "font-fira-code"
@@ -62,6 +63,8 @@ cask "font-fira-code"
 ## VS Code Extensions
 # Managed centrally across macOS & Linux via ./vscode.sh
 
-## Containers (disabled — re-enable if needed)
-# brew "colima", restart_service: :changed
-# brew "docker"
+## Containers (macOS via Colima)
+brew "colima", restart_service: :changed
+brew "docker"
+brew "docker-buildx"
+brew "docker-compose"

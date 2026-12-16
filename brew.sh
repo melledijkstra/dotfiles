@@ -7,6 +7,11 @@ set -e
 SOURCE_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 source "$SOURCE_DIR/lib/os.sh"
 
+if ! is_macos; then
+  echo "❌ Error: brew.sh is only intended for macOS systems."
+  exit 1
+fi
+
 # Ensure core prerequisites (Xcode CLT, Homebrew, git, curl, zsh, stow, Oh My Zsh) are installed
 bash "$SOURCE_DIR/core.sh"
 
@@ -31,6 +36,24 @@ echo "Installing Homebrew packages from Brewfile... 🚀"
 brew install stow
 
 brew bundle install --file="$SOURCE_DIR/Brewfile"
+
+# Register Homebrew's Docker CLI plugins directory in ~/.docker/config.json so
+# `docker compose` and `docker buildx` work out of the box on Apple Silicon.
+DOCKER_CLI_PLUGINS_DIR="${BREW_PREFIX}/lib/docker/cli-plugins"
+if command -v docker &>/dev/null && command -v jq &>/dev/null && [[ -d "$DOCKER_CLI_PLUGINS_DIR" ]]; then
+  DOCKER_CONFIG_DIR="$HOME/.docker"
+  DOCKER_CONFIG_FILE="$DOCKER_CONFIG_DIR/config.json"
+  mkdir -p "$DOCKER_CONFIG_DIR"
+  if [[ ! -s "$DOCKER_CONFIG_FILE" ]]; then
+    jq -n --arg dir "$DOCKER_CLI_PLUGINS_DIR" '{cliPluginsExtraDirs: [$dir]}' > "$DOCKER_CONFIG_FILE"
+    echo "🐳 Configured Docker CLI plugins directory in $DOCKER_CONFIG_FILE."
+  elif ! jq -e --arg dir "$DOCKER_CLI_PLUGINS_DIR" '(.cliPluginsExtraDirs // []) | index($dir) != null' "$DOCKER_CONFIG_FILE" &>/dev/null; then
+    DOCKER_CONFIG_TMP="$(mktemp "${DOCKER_CONFIG_DIR}/config.json.XXXXXX")"
+    jq --arg dir "$DOCKER_CLI_PLUGINS_DIR" '.cliPluginsExtraDirs = ((.cliPluginsExtraDirs // []) + [$dir] | unique)' "$DOCKER_CONFIG_FILE" > "$DOCKER_CONFIG_TMP"
+    mv "$DOCKER_CONFIG_TMP" "$DOCKER_CONFIG_FILE"
+    echo "🐳 Added $DOCKER_CLI_PLUGINS_DIR to cliPluginsExtraDirs in $DOCKER_CONFIG_FILE."
+  fi
+fi
 
 # Add `gsha256sum` as `sha256sum` for compatibility with GNU tools.
 # Part of `coreutils` installation (might be needed for gpg signing).
